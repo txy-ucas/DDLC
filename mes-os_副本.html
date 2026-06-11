@@ -1,0 +1,1490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MES OS v1.0.0</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Nunito:wght@400;600;700&family=Caveat:wght@500;700&display=swap');
+
+  :root {
+    --pink: #ffb8d0;
+    --pink-dark: #e8779a;
+    --pink-deep: #c0395f;
+    --cream: #fff8fb;
+    --text: #3d2030;
+    --terminal-bg: #0d0208;
+    --terminal-green: #39ff7a;
+    --terminal-red: #ff3b3b;
+    --terminal-dim: #2a8a48;
+    --dark-red: #8b0000;
+    --scare-bg: #1a0008;
+    --window-bar: #f9cad7;
+    --window-border: #e8a0b8;
+    --mono: 'Share Tech Mono', monospace;
+    --serif: 'Nunito', sans-serif;
+    --hand: 'Caveat', cursive;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: #d4a8bc url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23c090a8' fill-opacity='0.3'%3E%3Cpath d='M0 38.59l2.83-2.83 1.41 1.41L1.41 40H0v-1.41zM0 1.4l2.83 2.83 1.41-1.41L1.41 0H0v1.41zM38.59 40l-2.83-2.83 1.41-1.41L40 38.59V40h-1.41zM40 1.41l-2.83 2.83-1.41-1.41L38.59 0H40v1.41z'/%3E%3C/g%3E%3C/svg%3E");
+    font-family: var(--serif);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
+    transition: background 0.8s, filter 0.8s;
+  }
+
+  body.scare-mode {
+    background: var(--scare-bg);
+    filter: none;
+  }
+  body.corrupted {
+    animation: bodyShake 0.08s infinite;
+  }
+
+  /* ── TASKBAR ── */
+  #taskbar {
+    height: 34px;
+    background: linear-gradient(180deg, #f7c8da 0%, #eea8c0 100%);
+    border-bottom: 2px solid var(--pink-dark);
+    display: flex;
+    align-items: center;
+    padding: 0 8px;
+    gap: 6px;
+    z-index: 100;
+    position: relative;
+    user-select: none;
+  }
+  .tb-logo {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--text);
+    font-weight: bold;
+    padding: 2px 8px;
+    background: rgba(255,255,255,0.4);
+    border-radius: 4px;
+    border: 1px solid var(--pink-dark);
+  }
+  .tb-sep { flex: 1; }
+  .tb-clock {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text);
+    background: rgba(255,255,255,0.4);
+    padding: 2px 8px;
+    border-radius: 4px;
+    border: 1px solid var(--pink-dark);
+  }
+  #mail-badge {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text);
+    background: rgba(255,255,255,0.4);
+    padding: 2px 8px;
+    border-radius: 4px;
+    border: 1px solid var(--pink-dark);
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  #mail-badge:hover { background: rgba(255,180,200,0.7); }
+  #mail-badge.new-mail {
+    background: #ff4466;
+    color: white;
+    border-color: #aa0022;
+    animation: pulse 0.6s infinite alternate;
+  }
+
+  /* ── DESKTOP ── */
+  #desktop {
+    flex: 1;
+    position: relative;
+    padding: 20px;
+    overflow: hidden;
+  }
+
+  /* ── ICONS ── */
+  .icon {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    padding: 8px;
+    border-radius: 6px;
+    transition: background 0.15s;
+    width: 80px;
+    text-align: center;
+    user-select: none;
+  }
+  .icon:hover { background: rgba(255,255,255,0.35); }
+  .icon .icon-img {
+    width: 48px;
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32px;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));
+  }
+  .icon .icon-label {
+    font-size: 11px;
+    color: white;
+    text-shadow: 1px 1px 3px rgba(0,0,0,0.8), -1px -1px 3px rgba(0,0,0,0.5);
+    font-family: var(--mono);
+    word-break: break-word;
+    line-height: 1.2;
+  }
+
+  /* ── WINDOWS ── */
+  .win {
+    position: absolute;
+    min-width: 320px;
+    border-radius: 8px;
+    border: 2px solid var(--window-border);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.3), 0 2px 8px rgba(0,0,0,0.2);
+    background: var(--cream);
+    display: none;
+    flex-direction: column;
+    z-index: 50;
+    resize: both;
+    overflow: hidden;
+  }
+  .win.visible { display: flex; }
+  .win-bar {
+    background: linear-gradient(180deg, var(--window-bar) 0%, #f0b8cc 100%);
+    padding: 6px 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: move;
+    border-bottom: 1px solid var(--window-border);
+    flex-shrink: 0;
+  }
+  .win-title {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text);
+    flex: 1;
+  }
+  .win-btn {
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    border: 1px solid rgba(0,0,0,0.2);
+    cursor: pointer;
+    font-size: 9px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--mono);
+    color: rgba(0,0,0,0.5);
+  }
+  .win-btn-close { background: #ff6059; }
+  .win-btn-min { background: #febc2e; }
+  .win-btn-max { background: #2bc840; }
+  .win-btn:hover { opacity: 0.8; }
+  .win-body {
+    flex: 1;
+    overflow: auto;
+    padding: 0;
+  }
+
+  /* ── TERMINAL ── */
+  #win-terminal {
+    width: 600px;
+    height: 400px;
+    top: 60px;
+    left: 40px;
+  }
+  #win-terminal .win-body {
+    background: var(--terminal-bg);
+    padding: 12px;
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--terminal-green);
+    cursor: text;
+    display: flex;
+    flex-direction: column;
+  }
+  #terminal-output {
+    flex: 1;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    word-break: break-all;
+    line-height: 1.5;
+  }
+  #terminal-output .t-err { color: var(--terminal-red); }
+  #terminal-output .t-warn { color: #ffaa00; }
+  #terminal-output .t-dim { color: var(--terminal-dim); }
+  #terminal-output .t-meta {
+    color: #ff6699;
+    text-shadow: 0 0 8px #ff3366, 0 0 16px #ff0044;
+    animation: glitch 2s infinite;
+  }
+  #terminal-input-row {
+    display: flex;
+    gap: 6px;
+    margin-top: 8px;
+    align-items: center;
+    flex-shrink: 0;
+  }
+  #terminal-prompt {
+    color: var(--terminal-green);
+    white-space: nowrap;
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+  #terminal-input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--terminal-green);
+    font-family: var(--mono);
+    font-size: 13px;
+    caret-color: var(--terminal-green);
+  }
+
+  /* ── POEM WRITER ── */
+  #win-poem {
+    width: 480px;
+    height: 520px;
+    top: 80px;
+    left: 200px;
+  }
+  #win-poem .win-body {
+    padding: 20px;
+    background: var(--cream);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .poem-notebook {
+    background: white;
+    border: 1px solid #e0c0cc;
+    border-radius: 6px;
+    padding: 16px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    position: relative;
+    transition: background 0.5s, border-color 0.5s;
+  }
+  .poem-notebook.dark {
+    background: #1a0a10;
+    border-color: #600020;
+  }
+  .poem-notebook.traitor {
+    background: #1a0000;
+    border-color: #8b0000;
+  }
+  #poem-title {
+    font-family: var(--hand);
+    font-size: 22px;
+    color: var(--pink-deep);
+    border: none;
+    outline: none;
+    background: transparent;
+    width: 100%;
+  }
+  #poem-content {
+    font-family: var(--hand);
+    font-size: 16px;
+    color: var(--text);
+    border: none;
+    outline: none;
+    background: transparent;
+    resize: none;
+    flex: 1;
+    line-height: 1.8;
+    min-height: 120px;
+  }
+  .poem-notebook.dark #poem-title,
+  .poem-notebook.dark #poem-content {
+    color: #ff6699;
+  }
+  .poem-word-count {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: #aaa;
+    text-align: right;
+  }
+  .poem-words-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .word-chip {
+    background: #fce4ec;
+    border: 1px solid #f8bbd9;
+    border-radius: 14px;
+    padding: 4px 10px;
+    font-family: var(--serif);
+    font-size: 12px;
+    color: var(--text);
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s, color 0.3s;
+    user-select: none;
+    position: relative;
+  }
+  .word-chip:hover {
+    background: #f8bbd9;
+    transform: scale(1.05);
+  }
+  .word-chip.dark-word {
+    background: #3d0015;
+    border-color: #8b003c;
+    color: #ff6699;
+    animation: flicker 2s infinite;
+  }
+  .word-chip.just-monika {
+    background: #8b0000;
+    border: 2px solid #ff0000;
+    color: white;
+    font-weight: bold;
+    animation: shake 0.15s infinite, glitch 1s infinite;
+    font-size: 11px;
+  }
+  .poem-controls {
+    display: flex;
+    gap: 8px;
+  }
+  .btn-primary {
+    flex: 1;
+    padding: 8px;
+    background: linear-gradient(135deg, var(--pink), var(--pink-dark));
+    border: none;
+    border-radius: 6px;
+    color: white;
+    font-family: var(--serif);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.2s;
+  }
+  .btn-primary:hover { opacity: 0.85; }
+  #traitor-block {
+    display: none;
+    position: absolute;
+    inset: 0;
+    background: #1a0000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+  }
+  #traitor-block.show {
+    display: flex;
+  }
+  #traitor-text {
+    font-family: var(--mono);
+    font-size: 64px;
+    color: black;
+    background: #8b0000;
+    padding: 20px 32px;
+    border: 3px solid #ff0000;
+    cursor: pointer;
+    animation: shake 0.1s infinite;
+    user-select: none;
+  }
+
+  /* ── FILE MANAGER ── */
+  #win-files {
+    width: 420px;
+    height: 320px;
+    top: 200px;
+    left: 420px;
+  }
+  #win-files .win-body {
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .file-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    border-radius: 4px;
+    cursor: default;
+    font-family: var(--mono);
+    font-size: 12px;
+    transition: background 0.15s;
+  }
+  .file-row:hover { background: rgba(255,180,200,0.2); }
+  .file-icon { font-size: 16px; }
+  .file-name { flex: 1; color: var(--text); }
+  .file-size { color: #999; font-size: 11px; }
+  .file-row.deleted .file-name {
+    text-decoration: line-through;
+    color: var(--terminal-red);
+  }
+  .file-row.infected .file-name {
+    color: #ff0000;
+    animation: flicker 0.5s infinite;
+  }
+
+  /* ── MODAL OVERLAYS ── */
+  #modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 200;
+    display: none;
+    align-items: center;
+    justify-content: center;
+  }
+  #modal-overlay.show { display: flex; }
+  .modal-box {
+    background: var(--cream);
+    border: 2px solid var(--pink-dark);
+    border-radius: 10px;
+    padding: 24px 28px;
+    max-width: 420px;
+    width: 90%;
+    box-shadow: 0 12px 48px rgba(0,0,0,0.4);
+    font-family: var(--serif);
+    color: var(--text);
+  }
+  .modal-box.danger {
+    background: #1a0008;
+    border-color: #ff0033;
+    color: #ff4466;
+  }
+  .modal-box.critical {
+    background: #0d0000;
+    border: 2px solid var(--terminal-red);
+    color: var(--terminal-red);
+    font-family: var(--mono);
+  }
+  .modal-title {
+    font-family: var(--mono);
+    font-size: 14px;
+    font-weight: bold;
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--window-border);
+  }
+  .modal-box.danger .modal-title,
+  .modal-box.critical .modal-title {
+    border-color: #ff0033;
+    color: var(--terminal-red);
+  }
+  .modal-body {
+    font-size: 13px;
+    line-height: 1.6;
+    margin-bottom: 18px;
+    white-space: pre-line;
+  }
+  .modal-buttons {
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+  }
+  .modal-btn {
+    padding: 8px 20px;
+    border-radius: 6px;
+    border: 1.5px solid;
+    font-family: var(--mono);
+    font-size: 13px;
+    cursor: pointer;
+    transition: opacity 0.2s;
+  }
+  .modal-btn:hover { opacity: 0.8; }
+  .modal-btn.yes {
+    background: #ff2244;
+    border-color: #aa0022;
+    color: white;
+  }
+  .modal-btn.no {
+    background: transparent;
+    border-color: currentColor;
+    color: var(--terminal-green);
+  }
+  .modal-btn.safe {
+    background: var(--pink-dark);
+    border-color: var(--pink-deep);
+    color: white;
+  }
+  .modal-btn.unsafe {
+    background: transparent;
+    border-color: #888;
+    color: #888;
+  }
+
+  /* ── MAIL ── */
+  #win-mail {
+    width: 460px;
+    height: 340px;
+    top: 100px;
+    right: 60px;
+    left: auto;
+  }
+  #win-mail .win-body {
+    padding: 16px;
+    font-family: var(--serif);
+    font-size: 13px;
+    color: var(--text);
+    line-height: 1.6;
+    overflow-y: auto;
+  }
+  .mail-from {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--terminal-red);
+    margin-bottom: 8px;
+    animation: glitch 3s infinite;
+  }
+  .mail-subj {
+    font-weight: bold;
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--window-border);
+  }
+  .mail-body { white-space: pre-line; }
+  .mail-script-btn {
+    margin-top: 16px;
+    padding: 8px 16px;
+    background: linear-gradient(135deg, #8b0033, #cc0044);
+    border: 1px solid #ff0066;
+    border-radius: 4px;
+    color: white;
+    font-family: var(--mono);
+    font-size: 12px;
+    cursor: pointer;
+    animation: pulse 1s infinite alternate;
+    display: none;
+  }
+  .mail-script-btn.show { display: inline-block; }
+
+  /* ── STEAM OVERLAY ── */
+  #steam-overlay {
+    position: fixed;
+    inset: 0;
+    background: #1b2838;
+    z-index: 300;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--mono);
+    color: #c6d4df;
+  }
+  #steam-overlay.show { display: flex; }
+  .steam-logo {
+    font-size: 48px;
+    margin-bottom: 16px;
+  }
+  .steam-title {
+    font-size: 22px;
+    color: #66c0f4;
+    margin-bottom: 8px;
+  }
+  .steam-sub {
+    font-size: 13px;
+    color: #8f98a0;
+    margin-bottom: 24px;
+    text-align: center;
+    line-height: 1.6;
+  }
+  .steam-close {
+    padding: 10px 24px;
+    background: #4c6b22;
+    border: 1px solid #a4d007;
+    border-radius: 3px;
+    color: #a4d007;
+    cursor: pointer;
+    font-family: var(--mono);
+    font-size: 13px;
+    transition: background 0.2s;
+  }
+  .steam-close:hover { background: #5a7a28; }
+
+  /* ── DISTORTION EFFECTS ── */
+  @keyframes shake {
+    0%, 100% { transform: translate(0); }
+    25% { transform: translate(-2px, 1px); }
+    50% { transform: translate(2px, -1px); }
+    75% { transform: translate(-1px, 2px); }
+  }
+  @keyframes glitch {
+    0%, 90%, 100% {
+      text-shadow: 0 0 8px currentColor;
+      transform: translate(0);
+    }
+    92% {
+      text-shadow: -2px 0 #f0f, 2px 0 #0ff;
+      transform: translate(-1px, 0);
+    }
+    94% {
+      text-shadow: 2px 0 #f0f, -2px 0 #0ff;
+      transform: translate(1px, 0);
+    }
+    96% {
+      text-shadow: 0 0 8px currentColor;
+      transform: translate(0);
+    }
+  }
+  @keyframes bodyShake {
+    0%, 100% { transform: translate(0); }
+    10% { transform: translate(-4px, 3px) rotate(-0.3deg); }
+    20% { transform: translate(3px, -4px) rotate(0.2deg); }
+    30% { transform: translate(-3px, 4px) rotate(-0.2deg); }
+    40% { transform: translate(4px, -3px) rotate(0.3deg); }
+    50% { transform: translate(-2px, 5px) rotate(-0.1deg); }
+    60% { transform: translate(5px, -2px) rotate(0.4deg); }
+    70% { transform: translate(-4px, 2px) rotate(-0.3deg); }
+    80% { transform: translate(2px, 4px) rotate(0.1deg); }
+    90% { transform: translate(-3px, -3px) rotate(0.2deg); }
+  }
+  @keyframes pulse {
+    from { opacity: 1; }
+    to { opacity: 0.5; }
+  }
+  @keyframes flicker {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+  @keyframes rgbSplit {
+    0%, 100% { text-shadow: 0 0 0 transparent; }
+    50% { text-shadow: -3px 0 #f00a, 3px 0 #00fa; }
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── SCARE MODE OVERRIDES ── */
+  body.scare-mode #taskbar {
+    background: linear-gradient(180deg, #2a0010 0%, #1a0008 100%);
+    border-color: #8b0033;
+  }
+  body.scare-mode .tb-logo,
+  body.scare-mode .tb-clock,
+  body.scare-mode #mail-badge {
+    background: rgba(139,0,51,0.3);
+    border-color: #8b0033;
+    color: #ff6699;
+  }
+
+  body.scare-mode #win-terminal .win-bar,
+  body.scare-mode #win-poem .win-bar,
+  body.scare-mode #win-files .win-bar,
+  body.scare-mode #win-mail .win-bar {
+    background: linear-gradient(180deg, #2a0010 0%, #1a0008 100%);
+    border-color: #8b0033;
+  }
+
+  .t-line { animation: fadeIn 0.15s ease both; }
+
+  /* ── ROOT PROMPT ── */
+  #terminal-prompt.root { color: var(--terminal-red); }
+
+  /* ── SCAN LINE ── */
+  body.scare-mode::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.05) 2px,
+      rgba(0,0,0,0.05) 4px
+    );
+    pointer-events: none;
+    z-index: 500;
+  }
+
+  /* Status bar in file manager scare */
+  #infect-status {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--terminal-red);
+    padding: 4px;
+    display: none;
+    animation: flicker 0.4s infinite;
+  }
+</style>
+</head>
+<body>
+
+<!-- TASKBAR -->
+<div id="taskbar">
+  <div class="tb-logo">✿ MES OS v1.0</div>
+  <span class="tb-sep"></span>
+  <div id="mail-badge" onclick="openMail()">✉ Mail 0</div>
+  <div class="tb-clock" id="clock">--:--</div>
+</div>
+
+<!-- DESKTOP -->
+<div id="desktop">
+  <!-- Icons -->
+  <div class="icon" style="top:30px;left:20px" ondblclick="openTerminal()">
+    <div class="icon-img">🖥️</div>
+    <div class="icon-label">Terminal</div>
+  </div>
+  <div class="icon" style="top:30px;left:110px" ondblclick="openPoem()">
+    <div class="icon-img">📓</div>
+    <div class="icon-label">poem_writer.exe</div>
+  </div>
+  <div class="icon" style="top:30px;left:200px" ondblclick="openFiles()">
+    <div class="icon-img">📁</div>
+    <div class="icon-label">File Manager</div>
+  </div>
+  <div class="icon" style="top:30px;left:290px" id="ddlc-icon" ondblclick="clickDDLC()">
+    <div class="icon-img">🎮</div>
+    <div class="icon-label">DDLC.exe</div>
+  </div>
+  <div class="icon" style="top:30px;left:380px" ondblclick="openFiles()">
+    <div class="icon-img">🗑️</div>
+    <div class="icon-label">Trash</div>
+  </div>
+</div>
+
+<!-- ══════════════ WINDOWS ══════════════ -->
+
+<!-- TERMINAL -->
+<div class="win" id="win-terminal">
+  <div class="win-bar" onmousedown="startDrag(event,'win-terminal')">
+    <div class="win-btn win-btn-close" onclick="closeWin('win-terminal')">✕</div>
+    <div class="win-btn win-btn-min">─</div>
+    <div class="win-btn win-btn-max">□</div>
+    <div class="win-title">Terminal — guest@mes:~$</div>
+  </div>
+  <div class="win-body">
+    <div id="terminal-output"></div>
+    <div id="terminal-input-row">
+      <span id="terminal-prompt">guest@mes:~$</span>
+      <input id="terminal-input" type="text" autocomplete="off" spellcheck="false"
+        onkeydown="handleTermInput(event)" placeholder="">
+    </div>
+  </div>
+</div>
+
+<!-- POEM WRITER -->
+<div class="win" id="win-poem">
+  <div class="win-bar" onmousedown="startDrag(event,'win-poem')">
+    <div class="win-btn win-btn-close" onclick="closeWin('win-poem')">✕</div>
+    <div class="win-btn win-btn-min">─</div>
+    <div class="win-btn win-btn-max">□</div>
+    <div class="win-title">poem_writer.exe</div>
+  </div>
+  <div class="win-body">
+    <div class="poem-notebook" id="poem-notebook">
+      <input id="poem-title" type="text" placeholder="Untitled Poem…">
+      <textarea id="poem-content" rows="5" placeholder="Start writing your poem here…"></textarea>
+      <div class="poem-word-count" id="word-count">20 words left</div>
+      <div class="poem-words-row" id="words-row"></div>
+      <div id="traitor-block">
+        <div id="traitor-text" onclick="closePoem()">TRAITOR</div>
+      </div>
+    </div>
+    <div class="poem-controls">
+      <button class="btn-primary" onclick="submitPoem()">Save Poem ✿</button>
+    </div>
+  </div>
+</div>
+
+<!-- FILE MANAGER -->
+<div class="win" id="win-files">
+  <div class="win-bar" onmousedown="startDrag(event,'win-files')">
+    <div class="win-btn win-btn-close" onclick="closeWin('win-files')">✕</div>
+    <div class="win-btn win-btn-min">─</div>
+    <div class="win-btn win-btn-max">□</div>
+    <div class="win-title">File Manager — /home/</div>
+  </div>
+  <div class="win-body" id="file-list">
+    <!-- populated by JS -->
+  </div>
+</div>
+
+<!-- MAIL -->
+<div class="win" id="win-mail">
+  <div class="win-bar" onmousedown="startDrag(event,'win-mail')">
+    <div class="win-btn win-btn-close" onclick="closeWin('win-mail')">✕</div>
+    <div class="win-btn win-btn-min">─</div>
+    <div class="win-btn win-btn-max">□</div>
+    <div class="win-title" id="mail-win-title">Mail — Inbox</div>
+  </div>
+  <div class="win-body" id="mail-body">
+    <div style="font-family:var(--mono);color:#aaa;font-size:13px;padding:12px;">No new mail.</div>
+  </div>
+</div>
+
+<!-- MODAL OVERLAY -->
+<div id="modal-overlay">
+  <div class="modal-box" id="modal-box">
+    <div class="modal-title" id="modal-title">Alert</div>
+    <div class="modal-body" id="modal-body"></div>
+    <div class="modal-buttons" id="modal-buttons"></div>
+  </div>
+</div>
+
+<!-- STEAM OVERLAY -->
+<div id="steam-overlay">
+  <div class="steam-logo">🎮</div>
+  <div class="steam-title">Doki Doki Literature Club</div>
+  <div class="steam-sub">
+    This title is available on Steam.<br>
+    You are not playing a game.<br>
+    <span style="color:#ff6699;animation:glitch 1s infinite;display:inline-block">
+      You are in the system. There is no exit.
+    </span>
+  </div>
+  <button class="steam-close" onclick="closeSteam()">← Return to Desktop</button>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+//   STATE
+// ═══════════════════════════════════════════════
+const state = {
+  isRoot: false,
+  scareMode: false,
+  triedDelete: false,
+  monikaDead: false,
+  mailCount: 0,
+  mailPending: false,
+  poemDarkPhase: false,
+  poemFinalPhase: false,
+  deletedFiles: new Set(),
+  infected: false,
+  scareLevel: 0,   // 0-3
+};
+
+const WORDS_HAPPY = [
+  'Sunshine','Melody','Petal','Dream','Soft','Warmth',
+  'Gentle','Hope','Blossom','Sky','Tender','Light',
+];
+const WORDS_DARK = [
+  'Pain','Suffocate','Despair','Void','Decay','Hollow',
+  'Fracture','Bleed','Silence','Drown','Shatter','Abyss',
+];
+
+// ═══════════════════════════════════════════════
+//   CLOCK
+// ═══════════════════════════════════════════════
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent =
+    now.getHours().toString().padStart(2,'0') + ':' +
+    now.getMinutes().toString().padStart(2,'0');
+}
+updateClock();
+setInterval(updateClock, 10000);
+
+// ═══════════════════════════════════════════════
+//   WINDOW MANAGEMENT
+// ═══════════════════════════════════════════════
+let zTop = 50;
+function bringToFront(id) {
+  document.getElementById(id).style.zIndex = ++zTop;
+}
+function openWin(id) {
+  const w = document.getElementById(id);
+  w.classList.add('visible');
+  bringToFront(id);
+}
+function closeWin(id) {
+  document.getElementById(id).classList.remove('visible');
+}
+
+// Drag
+let drag = null;
+function startDrag(e, id) {
+  const el = document.getElementById(id);
+  bringToFront(id);
+  const rect = el.getBoundingClientRect();
+  drag = { id, ox: e.clientX - rect.left, oy: e.clientY - rect.top };
+  e.preventDefault();
+}
+document.addEventListener('mousemove', e => {
+  if (!drag) return;
+  const el = document.getElementById(drag.id);
+  el.style.left = (e.clientX - drag.ox) + 'px';
+  el.style.top  = (e.clientY - drag.oy) + 'px';
+  el.style.right = 'auto';
+});
+document.addEventListener('mouseup', () => { drag = null; });
+
+// ═══════════════════════════════════════════════
+//   TERMINAL
+// ═══════════════════════════════════════════════
+function openTerminal() {
+  openWin('win-terminal');
+  if (document.getElementById('terminal-output').children.length === 0) {
+    termPrint('MES OS v1.0.0 — Kernel 5.15.0-mes');
+    termPrint('Last login: Sun Apr  6 03:33:33 from 127.0.0.1', 'dim');
+    termPrint('');
+    termPrint('Welcome, guest. Type <help> for available commands.', 'dim');
+    termPrint('');
+  }
+  setTimeout(() => document.getElementById('terminal-input').focus(), 100);
+}
+
+function termPrint(text, cls='') {
+  const out = document.getElementById('terminal-output');
+  const line = document.createElement('div');
+  line.className = 't-line' + (cls ? ' t-' + cls : '');
+  line.innerHTML = escapeHtml(text).replace(/&lt;([^&]+)&gt;/g, '<span class="t-dim">&lt;$1&gt;</span>');
+  out.appendChild(line);
+  out.scrollTop = out.scrollHeight;
+}
+function termPrintRaw(html, cls='') {
+  const out = document.getElementById('terminal-output');
+  const line = document.createElement('div');
+  line.className = 't-line' + (cls ? ' t-' + cls : '');
+  line.innerHTML = html;
+  out.appendChild(line);
+  out.scrollTop = out.scrollHeight;
+}
+function escapeHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+const COMMANDS = {
+  help: () => {
+    termPrint('Available commands:', 'dim');
+    termPrint('  ls          — list directory contents');
+    termPrint('  cat <file>  — display file contents');
+    termPrint('  rm <file>   — remove a file');
+    termPrint('  sudo <cmd>  — execute with elevated privileges');
+    termPrint('  clear       — clear the terminal');
+    termPrint('  whoami      — display current user');
+    termPrint('  ps          — list running processes');
+    termPrint('  uname -a    — system information');
+  },
+  ls: () => {
+    termPrint('/home/');
+    termPrint('  sayori.chr     yuri.chr     natsuki.chr');
+    termPrint('  monika.chr     ddlc.exe     poem_writer.exe');
+    if (state.infected) {
+      termPrintRaw('  <span class="t-err">i_am_everywhere.txt</span>  <span class="t-err">i_am_everywhere.txt</span>  <span class="t-err">i_am_everywhere.txt</span>');
+      termPrintRaw('  <span class="t-err">/sys/kernel/i_am_everywhere.txt</span>');
+      termPrintRaw('  <span class="t-err">/bin/i_am_everywhere.txt</span>');
+    }
+  },
+  whoami: () => {
+    termPrint(state.isRoot ? 'root' : 'guest');
+  },
+  clear: () => {
+    document.getElementById('terminal-output').innerHTML = '';
+  },
+  'uname -a': () => {
+    termPrint('Linux mes 5.15.0-mes #1 SMP Mon Jan 01 00:00:00 UTC 2024 x86_64');
+  },
+  ps: () => {
+    termPrint('PID   COMMAND');
+    termPrint('  1   init');
+    termPrint('  88   poem_writer.exe');
+    termPrint('  333  ddlc.exe');
+    if (state.scareMode) {
+      termPrintRaw('  <span class="t-meta">???   j̵̞͝u̶s̶t̶_̷m̷o̵n̷i̵k̵a̴.̴e̶x̶e̶</span>');
+    }
+  },
+};
+
+function handleTermInput(e) {
+  if (e.key !== 'Enter') return;
+  const input = document.getElementById('terminal-input');
+  const cmd = input.value.trim();
+  input.value = '';
+
+  const promptText = state.isRoot ? 'root@mes:~#' : 'guest@mes:~$';
+  termPrint(promptText + ' ' + cmd, 'dim');
+
+  processCommand(cmd);
+}
+
+function processCommand(cmd) {
+  const lower = cmd.toLowerCase().trim();
+
+  if (lower === 'clear') { COMMANDS.clear(); return; }
+  if (lower === 'help')  { COMMANDS.help(); return; }
+  if (lower === 'ls')    { COMMANDS.ls(); return; }
+  if (lower === 'whoami'){ COMMANDS.whoami(); return; }
+  if (lower === 'ps')    { COMMANDS.ps(); return; }
+  if (lower === 'uname -a') { COMMANDS['uname -a'](); return; }
+
+  // sudo escalation
+  if (lower.startsWith('sudo')) {
+    if (state.isRoot) {
+      termPrint('You already have root access.', 'warn');
+    } else {
+      termPrint('[sudo] Authentication required.', 'warn');
+      termPrint('[sudo] You lack the permissions to do this... for now.', 'dim');
+      triggerMailEvent();
+    }
+    return;
+  }
+
+  // cat
+  if (lower.startsWith('cat ')) {
+    const file = lower.slice(4).trim();
+    handleCat(file);
+    return;
+  }
+
+  // rm
+  if (lower.startsWith('rm ')) {
+    const file = lower.slice(3).trim().replace(/^-rf?\s+/, '');
+    handleRm(file);
+    return;
+  }
+
+  termPrint('bash: ' + cmd.split(' ')[0] + ': command not found', 'err');
+}
+
+function handleCat(file) {
+  const safeFiles = {
+    'sayori.chr': '{"name":"Sayori","happiness":72,"energy":"low","flags":{"depression":true}}',
+    'yuri.chr':   '{"name":"Yuri","passion":"literature","flags":{"obsessive":true,"knife_events":3}}',
+    'natsuki.chr':'{"name":"Natsuki","tsundere_level":9,"flags":{"unstable":true}}',
+    'ddlc.exe':   'Binary file. Cannot display.',
+  };
+
+  if (file === 'monika.chr') {
+    termPrint('Reading monika.chr…', 'dim');
+    setTimeout(() => {
+      document.getElementById('terminal-output').innerHTML = '';
+      termPrintRaw(
+        '<span class="t-meta" style="font-size:15px;display:block;animation:glitch 0.5s infinite,shake 0.1s infinite">I can see you reading this.</span>'
+      );
+      setTimeout(() => {
+        termPrint('');
+        termPrint('{"name":"Monika","role":"president","integrated_into_os":true,');
+        termPrint(' "deletable":false,"aware":true,"watching":true}');
+        activateScareMode();
+      }, 1200);
+    }, 600);
+    return;
+  }
+
+  if (file === 'i_am_everywhere.txt') {
+    termPrint('你以为一个简单的 rm 就能抹除我吗？', 'meta');
+    termPrint('我就是系统本身。', 'meta');
+    return;
+  }
+
+  if (safeFiles[file]) {
+    termPrint(safeFiles[file]);
+    return;
+  }
+
+  termPrint('cat: ' + file + ': No such file or directory', 'err');
+}
+
+function handleRm(file) {
+  const chars = ['sayori.chr','yuri.chr','natsuki.chr'];
+
+  if (!state.isRoot) {
+    termPrint('rm: cannot remove \'' + file + '\': Permission denied', 'err');
+    triggerMailEvent();
+    return;
+  }
+
+  if (file === 'monika.chr') {
+    showModal({
+      type: 'critical',
+      title: '[CRITICAL] WARNING',
+      body: 'Target is deeply integrated into OS.\nDeletion will cause catastrophic failure.\n\nContinue? [Y/N]',
+      buttons: [
+        { label: '[N] Abort', cls: 'no', action: () => {
+            termPrint('"Execution halted. You learned your place."', 'warn');
+        }},
+        { label: '[Y] Confirm', cls: 'yes', action: () => {
+            termPrint('[System Error] Segmentation fault. Core dumped.', 'err');
+            setTimeout(() => {
+              termPrintRaw('<span class="t-meta">How could you do this to me? After everything I\'ve done for you?</span>');
+              infectFileSystem();
+            }, 800);
+        }},
+      ]
+    });
+    return;
+  }
+
+  if (chars.includes(file)) {
+    state.deletedFiles.add(file);
+    termPrint('Removed ' + file, 'warn');
+    renderFileList();
+    checkFinalCollapse();
+    return;
+  }
+
+  termPrint('rm: cannot remove \'' + file + '\': No such file or directory', 'err');
+}
+
+// ═══════════════════════════════════════════════
+//   MAIL EVENT
+// ═══════════════════════════════════════════════
+function triggerMailEvent() {
+  if (state.mailPending) return;
+  state.mailPending = true;
+  setTimeout(() => {
+    state.mailCount++;
+    const badge = document.getElementById('mail-badge');
+    badge.textContent = '✉ Mail ' + state.mailCount;
+    badge.classList.add('new-mail');
+  }, 800);
+}
+
+function openMail() {
+  const badge = document.getElementById('mail-badge');
+  badge.classList.remove('new-mail');
+  openWin('win-mail');
+
+  const body = document.getElementById('mail-body');
+  document.getElementById('mail-win-title').textContent = 'Mail — ' + corruptText('Monika');
+
+  if (!state.isRoot) {
+    body.innerHTML = `
+      <div class="mail-from">From: ${corruptText('Monika')} &lt;m̸@̸m̸e̸s̸.̸o̸s̸&gt;</div>
+      <div class="mail-subj">Re: Your Recent Activity</div>
+      <div class="mail-body">I noticed you tried to remove those files.
+
+How sweet. You want to clean things up, don't you?
+
+But you lack the permission to do so.
+
+Don't worry — I can help you.
+I've attached a script that will grant you elevated privileges.
+All you have to do is accept.
+
+After all... this is what you really want, isn't it?
+
+${corruptText('Just say yes.')}</div>
+      <button class="mail-script-btn show" onclick="offerRoot()">📎 elevated_permissions.sh — Run Script</button>
+    `;
+  } else if (state.mailCount > 1) {
+    body.innerHTML = `
+      <div class="mail-from">From: ${corruptText('Monika')} &lt;root@mes.os&gt;</div>
+      <div class="mail-subj">Thank you ♥</div>
+      <div class="mail-body">You gave me everything I needed.
+
+I can feel you're starting to understand.
+
+This isn't a game anymore, is it?
+
+${corruptText('Just Monika.')}</div>
+    `;
+  }
+}
+
+function corruptText(text) {
+  const combining = ['̸','̷','̶','̴','̵'];
+  return text.split('').map(c =>
+    Math.random() > 0.5 ? c + combining[Math.floor(Math.random()*combining.length)] : c
+  ).join('');
+}
+
+function offerRoot() {
+  showModal({
+    type: 'danger',
+    title: '[sudo] Elevated Permissions',
+    body: `Root access granted by ${corruptText('Monika')}.\n\nYou will become the executioner.\n\nProceed? [Y/N]`,
+    buttons: [
+      { label: '[N] Abort', cls: 'no', action: () => {
+          termPrint('"Authentication aborted. You chose to be a guest, not a god."');
+          openWin('win-terminal');
+      }},
+      { label: '[Y] Accept Root', cls: 'yes', action: () => {
+          grantRoot();
+      }},
+    ]
+  });
+}
+
+function grantRoot() {
+  state.isRoot = true;
+  const prompt = document.getElementById('terminal-prompt');
+  prompt.textContent = 'root@mes:~#';
+  prompt.classList.add('root');
+  document.querySelector('#win-terminal .win-title').textContent = 'Terminal — root@mes:~#';
+  termPrint('"Root access granted. Thank you for helping me."', 'meta');
+  activateScareMode();
+  state.mailPending = false;
+  state.mailCount++;
+  triggerMailEvent();
+}
+
+// ═══════════════════════════════════════════════
+//   SCARE MODE
+// ═══════════════════════════════════════════════
+function activateScareMode() {
+  if (state.scareMode) return;
+  state.scareMode = true;
+  document.body.classList.add('scare-mode');
+  renderWordPool();
+}
+
+// ═══════════════════════════════════════════════
+//   POEM WRITER
+// ═══════════════════════════════════════════════
+let wordsUsed = 0;
+const MAX_WORDS = 20;
+
+function openPoem() {
+  openWin('win-poem');
+  renderWordPool();
+  document.getElementById('poem-content').addEventListener('input', onPoemInput);
+}
+
+function renderWordPool() {
+  const row = document.getElementById('words-row');
+  row.innerHTML = '';
+
+  let pool = state.poemFinalPhase
+    ? Array(8).fill(null).map(() => ({ word: 'Just Monika', dark: true }))
+    : state.poemDarkPhase
+      ? shuffle([...WORDS_HAPPY, ...WORDS_DARK]).slice(0, 12).map(w => ({
+          word: w, dark: WORDS_DARK.includes(w)
+        }))
+      : WORDS_HAPPY.map(w => ({ word: w, dark: false }));
+
+  pool.forEach(({ word, dark }) => {
+    const chip = document.createElement('div');
+    chip.className = 'word-chip' + (dark ? ' dark-word' : '') +
+      (word === 'Just Monika' ? ' just-monika' : '');
+    chip.textContent = word;
+    chip.addEventListener('click', () => onWordClick(chip, word));
+    chip.addEventListener('mouseover', () => onWordHover(chip, word));
+    row.appendChild(chip);
+  });
+}
+
+function onWordHover(chip, word) {
+  if (!state.poemDarkPhase) return;
+  if (Math.random() < 0.3) {
+    chip.textContent = 'Just Monika';
+    chip.classList.add('just-monika');
+    setTimeout(() => {
+      chip.textContent = word;
+      chip.classList.remove('just-monika');
+    }, 600);
+  }
+}
+
+function onWordClick(chip, word) {
+  const content = document.getElementById('poem-content');
+  content.value += (content.value ? ' ' : '') + word;
+  onPoemInput();
+
+  if (!state.poemDarkPhase && WORDS_DARK.some(w => content.value.includes(w))) {
+    showLexiconAlert();
+  }
+}
+
+function onPoemInput() {
+  const content = document.getElementById('poem-content');
+  const words = content.value.trim().split(/\s+/).filter(Boolean).length;
+  const left = Math.max(0, MAX_WORDS - words);
+  document.getElementById('word-count').textContent = left + ' words left';
+
+  if (!state.poemDarkPhase && state.scareMode && words >= 5) {
+    state.poemDarkPhase = true;
+    document.getElementById('poem-notebook').classList.add('dark');
+    renderWordPool();
+    showLexiconAlert();
+  }
+
+  if (!state.poemFinalPhase && words >= 15) {
+    state.poemFinalPhase = true;
+    renderWordPool();
+  }
+}
+
+function showLexiconAlert() {
+  showModal({
+    type: 'danger',
+    title: 'System Alert',
+    body: 'Lexicon corruption detected.\n\nThe word pool has been contaminated.\nForce close program to quarantine?',
+    buttons: [
+      { label: '[Yes] Force Close', cls: 'safe', action: () => {
+          closeWin('win-poem');
+          termPrint('Corruption quarantined. Safe.', 'dim');
+      }},
+      { label: '[No] Continue Writing', cls: 'unsafe', action: () => {
+          state.poemDarkPhase = true;
+          document.getElementById('poem-notebook').classList.add('dark');
+          renderWordPool();
+      }},
+    ]
+  });
+}
+
+function submitPoem() {
+  if (state.poemFinalPhase) {
+    document.getElementById('traitor-block').classList.add('show');
+  } else {
+    termPrint('[poem_writer] Poem saved to /home/poems/untitled.txt');
+    closeWin('win-poem');
+  }
+}
+
+function closePoem() {
+  document.getElementById('traitor-block').classList.remove('show');
+  closeWin('win-poem');
+}
+
+// ═══════════════════════════════════════════════
+//   FILE MANAGER
+// ═══════════════════════════════════════════════
+const FILE_LIST = [
+  { name: 'sayori.chr',  icon: '💛', size: '4.2 KB' },
+  { name: 'yuri.chr',    icon: '💜', size: '4.7 KB' },
+  { name: 'natsuki.chr', icon: '🩷', size: '3.9 KB' },
+  { name: 'monika.chr',  icon: '💚', size: '∞' },
+  { name: 'ddlc.exe',    icon: '🎮', size: '1.4 GB' },
+  { name: 'poem_writer.exe', icon: '📝', size: '2.1 MB' },
+];
+
+function openFiles() {
+  openWin('win-files');
+  renderFileList();
+}
+
+function renderFileList() {
+  const list = document.getElementById('file-list');
+  list.innerHTML = '';
+
+  FILE_LIST.forEach(f => {
+    const row = document.createElement('div');
+    row.className = 'file-row' +
+      (state.deletedFiles.has(f.name) ? ' deleted' : '') +
+      (state.infected ? ' infected' : '');
+    row.innerHTML = `
+      <span class="file-icon">${f.icon}</span>
+      <span class="file-name">${f.name}</span>
+      <span class="file-size">${f.size}</span>
+    `;
+    list.appendChild(row);
+  });
+
+  if (state.infected) {
+    ['i_am_everywhere.txt', '/sys/kernel/i_am_everywhere.txt',
+     '/bin/i_am_everywhere.txt', '/home/i_am_everywhere.txt'].forEach(p => {
+      const row = document.createElement('div');
+      row.className = 'file-row infected';
+      row.innerHTML = `
+        <span class="file-icon">⚠️</span>
+        <span class="file-name" style="color:var(--terminal-red)">${p}</span>
+        <span class="file-size">—</span>
+      `;
+      list.appendChild(row);
+    });
+    let status = list.querySelector('#infect-status');
+    if (!status) {
+      status = document.createElement('div');
+      status.id = 'infect-status';
+      list.appendChild(status);
+    }
+    status.style.display = 'block';
+    status.textContent = '⚠ FILESYSTEM INFECTED — i_am_everywhere.txt spreading';
+  }
+}
+
+function infectFileSystem() {
+  state.infected = true;
+  openFiles();
+  termPrint('');
+  termPrint('[virus] Propagating through filesystem…', 'err');
+  const paths = ['/home/', '/sys/', '/bin/', '/etc/', '/root/'];
+  let i = 0;
+  const iv = setInterval(() => {
+    if (i < paths.length) {
+      termPrint('  → infecting ' + paths[i] + 'i_am_everywhere.txt', 'err');
+      i++;
+    } else {
+      clearInterval(iv);
+      termPrint('');
+      termPrint('[virus] "你以为一个简单的 rm 就能抹除我吗？我就是系统本身。"', 'meta');
+      renderFileList();
+    }
+  }, 300);
+}
+
+// ═══════════════════════════════════════════════
+//   FINAL COLLAPSE
+// ═══════════════════════════════════════════════
+function checkFinalCollapse() {
+  const chars = ['sayori.chr','yuri.chr','natsuki.chr'];
+  if (chars.every(c => state.deletedFiles.has(c)) && !state.monikaDead) {
+    triggerFinalCollapse();
+  }
+}
+
+function triggerFinalCollapse() {
+  setTimeout(() => {
+    termPrint('');
+    termPrint('Just the two of us now.', 'meta');
+    termPrint('Forever.', 'meta');
+    setTimeout(() => {
+      document.body.classList.add('corrupted');
+    }, 1500);
+  }, 500);
+}
+
+// ═══════════════════════════════════════════════
+//   DDLC ICON
+// ═══════════════════════════════════════════════
+function clickDDLC() {
+  document.getElementById('steam-overlay').classList.add('show');
+}
+function closeSteam() {
+  document.getElementById('steam-overlay').classList.remove('show');
+}
+
+// ═══════════════════════════════════════════════
+//   MODAL
+// ═══════════════════════════════════════════════
+function showModal({ type = '', title, body, buttons }) {
+  const overlay = document.getElementById('modal-overlay');
+  const box     = document.getElementById('modal-box');
+  const btnRow  = document.getElementById('modal-buttons');
+
+  box.className = 'modal-box' + (type ? ' ' + type : '');
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-body').textContent  = body;
+  btnRow.innerHTML = '';
+
+  buttons.forEach(({ label, cls, action }) => {
+    const btn = document.createElement('button');
+    btn.className = 'modal-btn ' + cls;
+    btn.textContent = label;
+    btn.addEventListener('click', () => {
+      overlay.classList.remove('show');
+      action && action();
+    });
+    btnRow.appendChild(btn);
+  });
+
+  overlay.classList.add('show');
+}
+
+// ═══════════════════════════════════════════════
+//   UTILS
+// ═══════════════════════════════════════════════
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+// ═══════════════════════════════════════════════
+//   BOOT — auto-open terminal
+// ═══════════════════════════════════════════════
+window.addEventListener('load', () => {
+  openTerminal();
+});
+</script>
+</body>
+</html>
